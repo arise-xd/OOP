@@ -2,6 +2,9 @@ package ru.nsu.skovalev4.student;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalDouble;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * Stores a student's grades and checks academic eligibility.
@@ -48,23 +51,20 @@ public class GradeBook {
      * @return average grade
      */
     public Double getAverageGrade() {
-        int gradeSum = 0;
-        int gradeCount = 0;
-        for (Discipline discipline : disciplines) {
-            int semesterCount = discipline.getSemesterCount();
-            for (int semester = 1; semester <= semesterCount; semester++) {
-                AssessmentResult result = discipline.getResult(semester);
-                if (result != null && result.grade().getValue() != null) {
-                    gradeSum += result.grade().getValue();
-                    gradeCount++;
-                }
-            }
-        }
 
-        if (gradeCount == 0) {
+        OptionalDouble average = disciplines.stream()
+            .flatMap(discipline -> IntStream.rangeClosed(1,
+                discipline.getSemesterCount())
+                .mapToObj(discipline::getResult))
+            .filter(result -> result != null
+                && result.grade().getValue() != null)
+            .mapToInt(result -> result.grade().getValue())
+            .average();
+
+        if (average.isEmpty()) {
             return null;
         }
-        return (double) gradeSum / gradeCount;
+        return average.getAsDouble();
     }
 
     /**
@@ -78,22 +78,14 @@ public class GradeBook {
             return false;
         }
 
-        for (Discipline discipline : disciplines) {
-            for (
-                int semester = lastCompletedSemester - 1;
-                semester <= lastCompletedSemester;
-                semester++
-            ) {
-                AssessmentResult result = discipline.getResult(semester);
-                if (result != null
-                    && result.type() == AssessmentType.EXAM
-                    && result.grade() == Grade.SATISFACTORY
-                ) {
-                    return false;
-                }
-            }
-        }
-        return true;
+        return disciplines.stream()
+            .flatMap(discipline -> Stream.of(
+                discipline.getResult(lastCompletedSemester),
+                discipline.getResult(lastCompletedSemester - 1)
+            ))
+            .filter(result -> result != null)
+            .noneMatch(result -> result.type() == AssessmentType.EXAM
+                && result.grade() == Grade.SATISFACTORY);
     }
 
     /**
@@ -103,29 +95,28 @@ public class GradeBook {
      *     and the thesis grade is either excellent or still pending
      */
     public boolean canGetHonorsDiploma() {
-        int excellentCount = 0;
-        int gradeCount = 0;
-        for (Discipline discipline : disciplines) {
-            AssessmentResult result = discipline.getLatestResult();
-            if (result != null) {
-                gradeCount++;
-                if (result.grade() == Grade.EXCELLENT) {
-                    excellentCount++;
-                }
-                if (result.grade() == Grade.SATISFACTORY) {
-                    return false;
-                }
-            }
-
-        }
 
         if (thesisGrade != null && thesisGrade != Grade.EXCELLENT) {
             return false;
         }
-        if (gradeCount == 0) {
+
+        List<Grade> grades = disciplines.stream()
+            .map(Discipline::getLatestResult)
+            .filter(result -> result != null
+                && result.grade().getValue() != null)
+            .map(AssessmentResult::grade)
+            .toList();
+
+        if (grades.isEmpty()
+            || grades.stream().anyMatch(grade -> grade == Grade.SATISFACTORY)) {
             return false;
         }
-        return ((double) excellentCount / gradeCount) >= 0.75;
+
+        long excellentCount = grades.stream()
+            .filter(grade -> grade == Grade.EXCELLENT)
+            .count();
+
+        return (double) excellentCount / grades.size() >= 0.75;
     }
 
     /**
@@ -139,19 +130,14 @@ public class GradeBook {
             return false;
         }
 
-        int currentSemester = lastCompletedSemester + 1;
-        boolean hasExcellentGrade = false;
-        for (Discipline discipline : disciplines) {
-            AssessmentResult result = discipline.getResult(currentSemester);
-            if (result == null || result.grade().getValue() == null) {
-                continue;
-            }
-            if (result.grade() != Grade.EXCELLENT) {
-                return false;
-            }
-            hasExcellentGrade = true;
-        }
-        return hasExcellentGrade;
+        List<AssessmentResult> results = disciplines.stream()
+            .map(discipline -> discipline.getResult(lastCompletedSemester + 1))
+            .filter(result -> result != null
+            && result.grade().getValue() != null)
+            .toList();
+
+        return !results.isEmpty()
+            && results.stream().allMatch(result -> result.grade() == Grade.EXCELLENT);
     }
 
     /**
