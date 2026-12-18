@@ -173,7 +173,7 @@ public class Table extends Element {
          *
          * @return Markdown table
          * @throws IllegalStateException if the heading is missing, the row limit is exceeded
-         * or there are more alignments than columns
+         *     or there are more alignments than columns
          */
         public Table build() {
             if (rows.isEmpty()) {
