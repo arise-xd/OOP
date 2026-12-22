@@ -63,6 +63,16 @@ public class Text extends Element {
         }
 
         /**
+         * Applies bold formatting to the given text element.
+         *
+         * @param text text element to format
+         * @throws NullPointerException if the text is null
+         */
+        public Bold(Text text) {
+            super(text.toString());
+        }
+
+        /**
          * Returns the text formatted as bold.
          *
          * @return bold text in Markdown format
@@ -90,6 +100,16 @@ public class Text extends Element {
         }
 
         /**
+         * Applies italic formatting to the given text element.
+         *
+         * @param text text element to format
+         * @throws NullPointerException if the text is null
+         */
+        public Italic(Text text) {
+            super(text.toString());
+        }
+
+        /**
          * Returns the text formatted as italic.
          *
          * @return italic text in Markdown format
@@ -114,6 +134,16 @@ public class Text extends Element {
          */
         public Strikethrough(String text) {
             super(text);
+        }
+
+        /**
+         * Applies strikethrough formatting to the given text element.
+         *
+         * @param text text element to format
+         * @throws NullPointerException if the text is null
+         */
+        public Strikethrough(Text text) {
+            super(text.toString());
         }
 
         /**

@@ -29,7 +29,10 @@ public class Image extends Element {
      */
     @Override
     public String toString() {
-        return "![" + alt + "](" + url + ")";
+        String escapedAlt = alt.replace("\\", "\\\\")
+            .replace("[", "\\[")
+            .replace("]", "\\]");
+        return "![" + escapedAlt + "](" + url + ")";
     }
 
     @Override

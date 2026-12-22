@@ -21,6 +21,14 @@ class ElementsTest {
     }
 
     @Test
+    void combinesTextFormatting() {
+        Text boldItalic = new Text.Bold(new Text.Italic("Java"));
+        assertEquals("***Java***", boldItalic.toString());
+        assertEquals("***Java***", new Text.Italic(new Text.Bold("Java")).toString());
+        assertEquals("~~***Java***~~", new Text.Strikethrough(boldItalic).toString());
+    }
+
+    @Test
     void checksHeadingLevels() {
         Text title = new Text.Bold("Title");
         Heading heading = new Heading(1, title);
@@ -41,6 +49,13 @@ class ElementsTest {
         assertNotEquals(image, new Image("Kitten", "cat.png"));
         assertThrows(NullPointerException.class, () -> new Image(null, "cat.png"));
         assertThrows(NullPointerException.class, () -> new Image("Cat", null));
+    }
+
+    @Test
+    void escapesBracketsAndBackslashesInAlt() {
+        assertEquals("![Cat \\[1\\]](cat.png)", new Image("Cat [1]", "cat.png").toString());
+        assertEquals("![Cat \\]](cat.png)", new Image("Cat ]", "cat.png").toString());
+        assertEquals("![A\\\\B\\[](cat.png)", new Image("A\\B[", "cat.png").toString());
     }
 
     @Test
